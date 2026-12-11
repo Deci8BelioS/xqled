@@ -27,7 +27,9 @@ Find the APKs under `bin/packages/`. Install the backend and LuCI app together o
 
 ## GitHub Actions
 
-Run **Build and release xqled** manually to build a downloadable `xqled-apks`
-artifact. Push a version tag such as `v0.1.5` to publish a GitHub release
-with the backend, LuCI app, Spanish and Russian translation APKs, and
-`SHA256SUMS`. The app includes the English text.
+Run **Build and release xqled** manually from the Actions tab. After a
+successful build it uploads the `xqled-apks` artifact, creates the version
+tag (for example `v0.1.5`) and publishes the GitHub release. The release
+includes the backend, LuCI app, Spanish and Russian translation APKs, and
+`SHA256SUMS`. The app includes the English text. Bump `PKG_VERSION` in
+both package Makefiles before publishing a new version.

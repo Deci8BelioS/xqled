@@ -2,21 +2,20 @@ name: Build and release xqled
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - 'v[0-9]*'
 
 permissions:
   contents: read
 
 concurrency:
-  group: xqled-${{ github.ref }}
+  group: xqled-release
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    outputs:
+      release_tag: ${{ steps.version.outputs.tag }}
     env:
       OPENWRT_VERSION: '25.12.6'
 
@@ -24,6 +23,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      - name: Read package version
+        id: version
+        shell: bash
+        run: |
+          version=$(sed -n 's/^PKG_VERSION:=//p' package/xqled/Makefile)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          grep -Fxq "PKG_VERSION:=$version" package/luci-app-xqled/Makefile
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
       - name: Run existing checks
         run: |
@@ -103,7 +111,6 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     needs: build
     runs-on: ubuntu-24.04
     permissions:
@@ -123,7 +130,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ needs.build.outputs.release_tag }}
+          BUILD_SHA: ${{ github.sha }}
+        shell: bash
         run: |
+          tag_ref="refs/tags/$RELEASE_TAG"
+          existing=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$RELEASE_TAG" \
+            --jq ".[] | select(.ref == \"$tag_ref\") | .ref")
+          if [[ -z "$existing" ]]; then
+            gh api "repos/$GH_REPO/git/refs" -f ref="$tag_ref" -f sha="$BUILD_SHA" >/dev/null
+          fi
+          tag_sha=$(gh api --method GET "repos/$GH_REPO/commits" -f sha="$tag_ref" -F per_page=1 --jq ".[0].sha")
+          if [[ "$tag_sha" != "$BUILD_SHA" ]]; then
+            echo "::error::Tag $RELEASE_TAG already points to a different commit."
+            exit 1
+          fi
           gh release create "$RELEASE_TAG" --verify-tag --generate-notes \
             --title "xqled $RELEASE_TAG" dist/*.apk dist/SHA256SUMS
