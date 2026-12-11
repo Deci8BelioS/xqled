@@ -47,4 +47,24 @@ Vanilla firmware includes that key under `/etc/apk/keys/xqled.pem`.
    ssh root@192.168.1.1 'mkdir -p /etc/apk/keys && cat > /etc/apk/keys/xqled.pem && chmod 0644 /etc/apk/keys/xqled.pem' < xqled.pem
    ```
 
-3. In LuCI, go to **System → Software → Upload Package** and upload the signed APKs one at a time. Install `xqled` first, then `luci-app-xqled`, then any translation APKs you need. Use packages from `v0.1.6` or later.
+3. Once the latest release includes a signed `packages.adb`, add this line to
+   the custom feeds under **System → Software → Configure opkg/apk** (or to
+   `/etc/apk/repositories.d/customfeeds.list`):
+
+   ```text
+   https://github.com/Deci8BelioS/xqled/releases/latest/download/packages.adb
+   ```
+
+4. In LuCI, update the package lists and install or upgrade `luci-app-xqled`
+   from the package list. APK can resolve the backend and other dependencies
+   from the feed in the same transaction. Install the translations you need
+   from the package list as well.
+
+For releases without `packages.adb`, copy the signed APKs you use to a clean
+directory on the router, change to that directory by SSH and run
+`apk add ./*.apk` to install or upgrade them together. If a package installed
+from a local APK is still held by a constraint in `/etc/apk/world`, use a
+targeted `apk add --simulate --upgrade xqled luci-app-xqled` after adding the
+feed to preview replacing the local constraints. Include the installed
+`luci-i18n-xqled-es` or `luci-i18n-xqled-ru` package names in the same
+command if needed.
