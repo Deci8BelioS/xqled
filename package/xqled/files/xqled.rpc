@@ -19,7 +19,7 @@ case "$1" in
 				[ "$(uci -q get xqled_monitor.main.enabled)" = 1 ] && configured=1
 				/etc/init.d/xqled running && running=1
 				/etc/init.d/xqled enabled && autostart=1
-				printf '{"version":"0.1.6-r1","configured":%s,"running":%s,"autostart":%s}\n' "$configured" "$running" "$autostart";;
+				printf '{"version":"0.1.7-r1","configured":%s,"running":%s,"autostart":%s}\n' "$configured" "$running" "$autostart";;
 			service_action)
 				action=$(jsonfilter -e '@.action' 2>/dev/null) || reject invalid
 				case "$action" in start|restart|stop|enable|disable) ;; *) reject invalid;; esac
