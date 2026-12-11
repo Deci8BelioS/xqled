@@ -24,3 +24,10 @@ make package/xqled/compile package/luci-app-xqled/compile V=s
 ```
 
 Find the APKs under `bin/packages/`. Install the backend and LuCI app together on a compatible router. The service uses `/etc/config/xqled_monitor`. On the supported board, the UCI migration removes the stock WAN activity binding for the Internet LED so xqled can control it.
+
+## GitHub Actions
+
+Run **Build and release xqled** manually to build a downloadable `xqled-apks`
+artifact. Push a version tag such as `v0.1.5` to publish a GitHub release
+with the backend, LuCI app, Spanish and Russian translation APKs, and
+`SHA256SUMS`. The app includes the English text.
