@@ -27,6 +27,10 @@ Find the APKs under `bin/packages/`. Install the backend and LuCI app together o
 
 ## GitHub Actions
 
+The workflow uses `build-apks-lite.sh` with native APK v3 tools and LuCI's
+`po2lmo`. Both tools are built from pinned source revisions. The SDK commands
+above are available for building inside an OpenWrt tree.
+
 Run **Build and release xqled** manually from the Actions tab. After a
 successful build it uploads the `xqled-apks` artifact, creates the version
 tag (for example `v0.1.7`) and publishes the GitHub release. The release

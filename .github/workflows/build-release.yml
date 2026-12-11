@@ -16,8 +16,6 @@ jobs:
     timeout-minutes: 45
     outputs:
       release_tag: ${{ steps.version.outputs.tag }}
-    env:
-      OPENWRT_VERSION: '25.12.6'
 
     steps:
       - uses: actions/checkout@v7
@@ -40,67 +38,33 @@ jobs:
           sh tests/test-purple-blink.sh
           node tests/test-view.js
 
-      - name: Install SDK prerequisites
+      - name: Build native APK and LuCI tools
+        shell: bash
+        env:
+          APK_REF: b5a31c0d865342ad80be10d68f1bb3d3ad9b0866
+          LUCI_REF: 75a306df84a020c57a631ef5b4c02ace56d93387
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential clang flex bison gawk gcc-multilib g++-multilib \
-            gettext libncurses-dev libssl-dev python3-setuptools rsync unzip \
-            zlib1g-dev file wget zstd
+          sudo apt-get install -y --no-install-recommends build-essential fakeroot libssl-dev zlib1g-dev pkg-config
+          apk_src="$RUNNER_TEMP/apk-tools"
+          luci_src="$RUNNER_TEMP/luci"
+          git init -q "$apk_src"
+          git -C "$apk_src" fetch -q --depth=1 https://github.com/alpinelinux/apk-tools.git "$APK_REF"
+          git -C "$apk_src" checkout -q --detach FETCH_HEAD
+          make -C "$apk_src" -j"$(nproc)" VERSION=3.0.5 LUA=no ZSTD=no URL_BACKEND=wget
+          git init -q "$luci_src"
+          git -C "$luci_src" fetch -q --depth=1 https://github.com/openwrt/luci.git "$LUCI_REF"
+          git -C "$luci_src" checkout -q --detach FETCH_HEAD
+          make -C "$luci_src/modules/luci-base/src" po2lmo
+          {
+            echo "APK_BIN=$apk_src/src/apk"
+            echo "LD_LIBRARY_PATH=$apk_src/src"
+            echo "PO2LMO_BIN=$luci_src/modules/luci-base/src/po2lmo"
+          } >> "$GITHUB_ENV"
 
-      - name: Download and verify the OpenWrt SDK
-        shell: bash
-        run: |
-          cd "$RUNNER_TEMP"
-          base="https://downloads.openwrt.org/releases/$OPENWRT_VERSION/targets/mediatek/mt7622"
-          curl -fsSL --retry 3 "$base/sha256sums" -o openwrt-sha256sums
-          awk -v prefix="openwrt-sdk-$OPENWRT_VERSION-mediatek-mt7622_" '
-            {
-              name = $2
-              sub(/^\*/, "", name)
-              if (index(name, prefix) == 1 && name ~ /\.Linux-x86_64\.tar\.zst$/)
-                print $1 "  " name
-            }
-          ' openwrt-sha256sums > sdk.sha256
-          test "$(wc -l < sdk.sha256)" -eq 1
-          read -r hash archive < sdk.sha256
-          [[ "$hash" =~ ^[0-9a-f]{64}$ ]]
-          curl -fsSL --retry 3 "$base/$archive" -o "$archive"
-          sha256sum --strict -c sdk.sha256
-          mkdir sdk
-          tar --zstd -xf "$archive" -C sdk --strip-components=1
+      - name: Package APKs
+        run: bash build-apks-lite.sh
 
-      - name: Compile and collect APKs
-        shell: bash
-        run: |
-          cd "$RUNNER_TEMP/sdk"
-          ./scripts/feeds update -a
-          ./scripts/feeds install -a
-          cp -a "$GITHUB_WORKSPACE"/package/{xqled,luci-app-xqled} package/
-
-          packages=(xqled luci-app-xqled luci-i18n-xqled-es luci-i18n-xqled-ru)
-          touch .config
-          for package in "${packages[@]}"; do
-            printf 'CONFIG_PACKAGE_%s=m\n' "$package" >> .config
-          done
-          make defconfig
-          for package in "${packages[@]}"; do
-            grep -Eq "^CONFIG_PACKAGE_${package}=[my]$" .config
-          done
-
-          make -j2 package/xqled/compile V=s
-          make -j2 package/luci-app-xqled/compile V=s
-
-          dist="$GITHUB_WORKSPACE/dist"
-          mkdir "$dist"
-          for package in "${packages[@]}"; do
-            mapfile -t matches < <(find bin/packages -type f -name "$package-[0-9]*.apk")
-            if [[ "${#matches[@]}" != 1 ]]; then
-              echo "Expected exactly one APK for $package, found ${#matches[@]}" >&2
-              exit 1
-            fi
-            cp "${matches[0]}" "$dist/"
-          done
       - name: Sign and verify APKs
         shell: bash
         env:
@@ -110,7 +74,7 @@ jobs:
             echo "::error::Set the XQLED_APK_SIGNING_KEY repository secret."
             exit 1
           fi
-          apk="$RUNNER_TEMP/sdk/staging_dir/host/bin/apk"
+          apk="$APK_BIN"
           umask 077
           signing_dir=$(mktemp -d "$RUNNER_TEMP/xqled-signing.XXXXXX")
           trap 'rm -rf -- "$signing_dir"' EXIT

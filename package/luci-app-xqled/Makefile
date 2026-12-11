@@ -2,6 +2,8 @@ include $(TOPDIR)/rules.mk
 
 PKG_VERSION:=0.1.7
 PKG_RELEASE:=1
+# Keep both build paths above existing 0.* timestamped translation versions.
+PKG_PO_VERSION:=1.$(PKG_VERSION)-r$(PKG_RELEASE)
 PKG_LICENSE:=MIT
 LUCI_TITLE:=Internet LED monitor for Xiaomi AX3200
 LUCI_DEPENDS:=+xqled +luci-base
