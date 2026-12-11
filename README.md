@@ -29,7 +29,15 @@ Find the APKs under `bin/packages/`. Install the backend and LuCI app together o
 
 Run **Build and release xqled** manually from the Actions tab. After a
 successful build it uploads the `xqled-apks` artifact, creates the version
-tag (for example `v0.1.5`) and publishes the GitHub release. The release
+tag (for example `v0.1.6`) and publishes the GitHub release. The release
 includes the backend, LuCI app, Spanish and Russian translation APKs, and
 `SHA256SUMS`. The app includes the English text. Bump `PKG_VERSION` in
 both package Makefiles before publishing a new version.
+
+Releases starting with `v0.1.6` are signed. The workflow loads the private
+key from the `XQLED_APK_SIGNING_KEY` Actions secret and verifies each APK
+against [the public key](keys/xqled.pem).
+Vanilla firmware includes that key under `/etc/apk/keys/xqled.pem`.
+On an existing installation, copy the public key to the same path before
+uploading the signed APKs through LuCI. Install `xqled` first, then
+`luci-app-xqled`, then any translation APKs you need.

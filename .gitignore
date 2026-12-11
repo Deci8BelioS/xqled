@@ -3,3 +3,6 @@
 /dist/
 *.apk
 *.lmo
+
+# Local signing key
+/xqled-private.pem

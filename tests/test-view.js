@@ -11,7 +11,7 @@ const find = (n, tag) => Array.isArray(n) ? n.flatMap(x => find(x, tag)) : n && 
 const form = {Map: class {constructor(config, title, description){mapTitle=title;mapDescription=description;} section() {return section = {tabs: {}, fields: [], tab(n,t) {this.tabs[n]=t;}, taboption(tab,type,name) {const o={tab,type,name,depends(){}};this.fields.push(o);return o;}};} render(){return Promise.resolve(E('form',{}, section.fields.filter(o=>o.renderWidget).map(o=>o.renderWidget())));}}, Flag: 'flag', NamedSection: 'named', Value: 'value', DummyValue: 'dummy'};
 const rpc = {declare: ({method}) => async arg => {
   if(method==='status'){if(failStatus)throw new Error('RPC failed');return {state:current,test_mode:mode,test_remaining:remaining,led_mode:ledMode};}
-  if(method==='service_status')return {version:'0.1.5-r1',running,configured,autostart};
+  if(method==='service_status')return {version:'0.1.6-r1',running,configured,autostart};
   calls.push([method,arg]);
   if(method==='test'){mode=arg==='auto'?'':'test_'+arg;remaining=arg==='auto'?0:10;}
   if(method==='service_action'){if(arg==='stop') {running=0;current='inactive';} if(arg==='start'||arg==='restart'){running=1;current='online';} if(arg==='enable')autostart=1;if(arg==='disable')autostart=0;}

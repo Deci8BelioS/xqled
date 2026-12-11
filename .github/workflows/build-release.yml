@@ -101,7 +101,36 @@ jobs:
             fi
             cp "${matches[0]}" "$dist/"
           done
-          cd "$dist"
+      - name: Sign and verify APKs
+        shell: bash
+        env:
+          XQLED_APK_SIGNING_KEY: ${{ secrets.XQLED_APK_SIGNING_KEY }}
+        run: |
+          if [[ -z "$XQLED_APK_SIGNING_KEY" ]]; then
+            echo "::error::Set the XQLED_APK_SIGNING_KEY repository secret."
+            exit 1
+          fi
+          apk="$RUNNER_TEMP/sdk/staging_dir/host/bin/apk"
+          umask 077
+          signing_dir=$(mktemp -d "$RUNNER_TEMP/xqled-signing.XXXXXX")
+          trap 'rm -rf -- "$signing_dir"' EXIT
+          mkdir "$signing_dir/trusted"
+          cp keys/xqled.pem "$signing_dir/trusted/"
+
+          printf '%s\n' "$XQLED_APK_SIGNING_KEY" > "$signing_dir/private.pem"
+          unset XQLED_APK_SIGNING_KEY
+          openssl pkey -in "$signing_dir/private.pem" -pubout -outform DER -out "$signing_dir/derived.der"
+          openssl pkey -pubin -in keys/xqled.pem -outform DER -out "$signing_dir/expected.der"
+          if ! cmp -s "$signing_dir/derived.der" "$signing_dir/expected.der"; then
+            echo "::error::The signing key does not match keys/xqled.pem."
+            exit 1
+          fi
+
+          cd dist
+          for package in *.apk; do
+            "$apk" --allow-untrusted adbsign --reset-signatures --sign-key "$signing_dir/private.pem" "$package"
+            "$apk" --keys-dir "$signing_dir/trusted" verify -v "$package"
+          done
           sha256sum -- *.apk > SHA256SUMS
 
       - uses: actions/upload-artifact@v4
