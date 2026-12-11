@@ -38,6 +38,13 @@ Releases starting with `v0.1.6` are signed. The workflow loads the private
 key from the `XQLED_APK_SIGNING_KEY` Actions secret and verifies each APK
 against [the public key](keys/xqled.pem).
 Vanilla firmware includes that key under `/etc/apk/keys/xqled.pem`.
-On an existing installation, copy the public key to the same path before
-uploading the signed APKs through LuCI. Install `xqled` first, then
-`luci-app-xqled`, then any translation APKs you need.
+### Install on stock OpenWrt 25.12
+
+1. Download the public key `xqled.pem` from the [release](https://github.com/Deci8BelioS/xqled/releases) or [this repository](keys/xqled.pem). The router needs only the public key.
+2. On your computer, open a terminal in the folder containing the public key. Replace `192.168.1.1` with your router's IP address and run:
+
+   ```sh
+   ssh root@192.168.1.1 'mkdir -p /etc/apk/keys && cat > /etc/apk/keys/xqled.pem && chmod 0644 /etc/apk/keys/xqled.pem' < xqled.pem
+   ```
+
+3. In LuCI, go to **System → Software → Upload Package** and upload the signed APKs one at a time. Install `xqled` first, then `luci-app-xqled`, then any translation APKs you need. Use packages from `v0.1.6` or later.
