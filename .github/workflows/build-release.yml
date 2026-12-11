@@ -126,12 +126,13 @@ jobs:
             exit 1
           fi
 
+          install -m 0644 keys/xqled.pem dist/xqled.pem
           cd dist
           for package in *.apk; do
             "$apk" --allow-untrusted adbsign --reset-signatures --sign-key "$signing_dir/private.pem" "$package"
             "$apk" --keys-dir "$signing_dir/trusted" verify -v "$package"
           done
-          sha256sum -- *.apk > SHA256SUMS
+          sha256sum -- *.apk xqled.pem > SHA256SUMS
 
       - uses: actions/upload-artifact@v4
         with:
@@ -175,4 +176,4 @@ jobs:
             exit 1
           fi
           gh release create "$RELEASE_TAG" --verify-tag --generate-notes \
-            --title "xqled $RELEASE_TAG" dist/*.apk dist/SHA256SUMS
+            --title "xqled $RELEASE_TAG" dist/*.apk dist/xqled.pem dist/SHA256SUMS
