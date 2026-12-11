@@ -73,6 +73,10 @@ feed to preview replacing the local constraints. Include the installed
 `luci-i18n-xqled-es` or `luci-i18n-xqled-ru` package names in the same
 command if needed.
 
+## Discussion
+
+[Discuss xqled on the OpenWrt Forum](https://forum.openwrt.org/t/xqled-internet-status-led-and-luci-controls-for-xiaomi-ax3200-redmi-ax6s/256249).
+
 ## Screenshots
 
 ![Service status and settings](docs/screenshots/service-status.webp)
