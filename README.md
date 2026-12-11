@@ -72,3 +72,17 @@ targeted `apk add --simulate --upgrade xqled luci-app-xqled` after adding the
 feed to preview replacing the local constraints. Include the installed
 `luci-i18n-xqled-es` or `luci-i18n-xqled-ru` package names in the same
 command if needed.
+
+## Screenshots
+
+![Service status and settings](docs/screenshots/service-status.webp)
+
+**Service status and settings** — Configure IPv4 and IPv6 probes and control the service.
+
+![LED testing](docs/screenshots/led-testing.webp)
+
+**LED testing** — Preview the LED colors and blinking modes for 10 seconds.
+
+![LED state reference](docs/screenshots/led-state-reference.webp)
+
+**LED state reference** — See what each color and blinking pattern means.
