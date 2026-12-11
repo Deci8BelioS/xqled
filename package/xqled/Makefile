@@ -3,7 +3,7 @@ include $(TOPDIR)/rules.mk
 PKG_NAME:=xqled
 PKG_VERSION:=0.1.5
 PKG_RELEASE:=1
-PKG_LICENSE:=NOASSERTION
+PKG_LICENSE:=MIT
 PKGARCH:=all
 
 include $(INCLUDE_DIR)/package.mk

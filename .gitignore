@@ -1,0 +1,5 @@
+# Local SDK build directory and package output
+/.build/
+/dist/
+*.apk
+*.lmo
