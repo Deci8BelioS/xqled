@@ -1,0 +1,65 @@
+name: Build signed ZeroTier LuCI APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and verify package
+        env:
+          XQLED_APK_SIGNING_KEY: ${{ secrets.XQLED_APK_SIGNING_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential fakeroot libssl-dev zlib1g-dev pkg-config
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          printf '%s\n' "$XQLED_APK_SIGNING_KEY" > "$work/key.pem"
+          chmod 600 "$work/key.pem"
+          unset XQLED_APK_SIGNING_KEY
+          openssl pkey -in "$work/key.pem" -pubout -outform DER -out "$work/actual.der"
+          openssl pkey -pubin -in keys/xqled.pem -outform DER -out "$work/expected.der"
+          cmp "$work/actual.der" "$work/expected.der"
+
+          git init -q "$work/apk"
+          git -C "$work/apk" fetch -q --depth=1 https://github.com/alpinelinux/apk-tools.git b5a31c0d865342ad80be10d68f1bb3d3ad9b0866
+          git -C "$work/apk" checkout -q --detach FETCH_HEAD
+          make -C "$work/apk" -j"$(nproc)" VERSION=3.0.5 LUA=no ZSTD=no URL_BACKEND=wget
+          apk="$work/apk/src/apk"
+          export LD_LIBRARY_PATH="$work/apk/src"
+
+          git init -q "$work/app"
+          git -C "$work/app" fetch -q --depth=1 https://github.com/Ser9ei/luci-app-zerotier.git 1e8ef5fe225c1bce32691e2f69543d6fb94dcabb
+          git -C "$work/app" checkout -q --detach FETCH_HEAD
+          mkdir -p "$work/files/www" "$work/trusted" dist
+          cp -a "$work/app/htdocs/." "$work/files/www/"
+          cp -a "$work/app/root/usr" "$work/files/"
+          cp keys/xqled.pem "$work/trusted/"
+          sed -i 's/^readonly LUCI_ZEROTIER_VERSION=.*/readonly LUCI_ZEROTIER_VERSION="1.2.4"/' "$work/files/usr/libexec/rpcd/luci.zerotier"
+          sh -n "$work/files/usr/libexec/rpcd/luci.zerotier"
+          cat >"$work/post" <<'HOOK'
+          #!/bin/sh
+          [ "${IPKG_NO_SCRIPT:-}" = 1 ] && exit 0
+          [ -z "${IPKG_INSTROOT:-}" ] || exit 0
+          rm -f /tmp/luci-indexcache*
+          /etc/init.d/rpcd reload >/dev/null 2>&1 || :
+          exit 0
+          HOOK
+          package=dist/luci-app-zerotier-1.2.4-r1.apk
+          fakeroot "$apk" mkpkg --compression deflate --info name:luci-app-zerotier \
+            --info version:1.2.4-r1 --info arch:noarch --info license:GPL-3.0-only \
+            --info 'depends:luci-base zerotier' --info 'description:LuCI for ZeroTier' \
+            --script "post-install:$work/post" --script "post-upgrade:$work/post" \
+            --files "$work/files" --sign-key "$work/key.pem" --output "$package"
+          "$apk" --keys-dir "$work/trusted" verify "$package"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: luci-app-zerotier-signed
+          path: dist/*.apk
+          if-no-files-found: error
